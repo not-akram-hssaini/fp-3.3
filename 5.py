@@ -3,7 +3,7 @@ from Helper import Helper
 help = Helper(
     DATA_DIR = "data/5",
     RESULT_DIR = "results/5",
-    ELLIPSE_FIG_SIZE = (6.3, 2.8),
+    ELLIPSE_FIG_SIZE = (4, 2.5),
     FIG_SIZE = (6.3, 2.8),
     DPI = 300,
     N_COLs = 3,
@@ -18,6 +18,7 @@ help.Add_Measurement(
     (1, 0, 0, 0),
     False,
     False,
+    False,
 )
 help.Add_Measurement(
     "brille_aussen",
@@ -25,6 +26,7 @@ help.Add_Measurement(
     (1, 0, 1, 0),
     True,
     False,
+    True,
 )
 help.Add_Measurement(
     "brille_innen",
@@ -32,6 +34,7 @@ help.Add_Measurement(
     (1, 0, 0, 1),
     True,
     False,
+    True,
 )
 
 help.Fit_Measurements()
@@ -41,4 +44,6 @@ help.PrintFit()
 
 
 help.Plot_Measurements()
+
+help.N_COLs = 2
 help.Plot_Ellipses()

@@ -28,11 +28,12 @@ class Helper:
         })
 
     def Add_Measurement(self, name, title, stokes_guess, fit=True,
-                        show_theory=True):
+                        show_theory=True, show_ellipse=True):
         """Load <name>.txt (angle in deg, intensity) and store it.
 
         fit=False:   no fit, beta0 = 0 +- 0.
         show_theory: show the theory in the intensity and ellipse plot.
+        show_ellipse=False: skip this measurement in the ellipse plot.
         """
         path = os.path.join(self.DATA_DIR, f"{name}.txt")
         beta, intensity = np.loadtxt(path, usecols=(0, 1), unpack=True)
@@ -46,7 +47,7 @@ class Helper:
         ])
         self.MEASUREMENTS.append({
             "name": name, "title": title, "stokes_guess": stokes_guess,
-            "fit": fit, "show_theory": show_theory,
+            "fit": fit, "show_theory": show_theory, "show_ellipse": show_ellipse,
             "beta": np.deg2rad(beta), "intensity": intensity,
             **results,
         })
@@ -244,29 +245,36 @@ class Helper:
         """
         if any(m["fit"] and m["stokes"] is None for m in self.MEASUREMENTS):
             raise RuntimeError("Run Calc_Stokes first.")
-        self._plot_grid(self._plot_polar, self.FIG_SIZE, self.PLOT_FILE,
-                        subplot_kw={"projection": "polar"})
+        self._plot_grid(self._plot_polar, self.MEASUREMENTS, self.FIG_SIZE,
+                         self.PLOT_FILE, subplot_kw={"projection": "polar"})
+
 
     def Plot_Ellipses(self):
-        """Plot measured and expected polarization ellipses."""
-        if any(m["ellipse"] is None for m in self.MEASUREMENTS):
+        """Plot measured and expected polarization ellipses.
+
+        Measurements added with show_ellipse=False are skipped.
+        """
+        selected = [m for m in self.MEASUREMENTS if m["show_ellipse"]]
+        if not selected:
+            raise RuntimeError("No measurements selected for the ellipse plot.")
+        if any(m["ellipse"] is None for m in selected):
             raise RuntimeError("Run Calc_Stokes first.")
-        self._plot_grid(self._plot_ellipse, self.ELLIPSE_FIG_SIZE,
+        self._plot_grid(self._plot_ellipse, selected, self.ELLIPSE_FIG_SIZE,
                         self.ELLIPSE_FILE)
 
-    def _plot_grid(self, plot, fig_size, file, **kwargs):
+    def _plot_grid(self, plot, measurements, fig_size, file, **kwargs):
         """One panel per measurement, shared legend, save to file."""
-        n_rows = int(np.ceil(len(self.MEASUREMENTS) / self.N_COLs))
+        n_rows = int(np.ceil(len(measurements) / self.N_COLs))
         # Figure without pyplot: saves to file without loading a GUI backend
         fig = Figure(figsize=fig_size, layout="constrained")
         axes = fig.subplots(n_rows, self.N_COLs, squeeze=False, **kwargs)
         handles = {}
 
         for i, ax in enumerate(axes.flat):
-            if i >= len(self.MEASUREMENTS):
+            if i >= len(measurements):
                 ax.remove()
                 continue
-            plot(ax, self.MEASUREMENTS[i])
+            plot(ax, measurements[i])
             for handle, label in zip(*ax.get_legend_handles_labels()):
                 handles.setdefault(label, handle)
 
